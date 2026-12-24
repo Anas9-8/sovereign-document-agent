@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 from fastapi import APIRouter, UploadFile, File, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from src.ingestor import ingest_file
 from src.pipeline import run_query
@@ -24,13 +24,14 @@ class IngestResponse(BaseModel):
 
 
 class QueryRequest(BaseModel):
-    question: str
-    top_k: int = 3
+    question: str = Field(min_length=1, max_length=500, pattern=r"\S")
+    top_k: int = Field(default=3, ge=1, le=10)
 
 
 class QueryResponse(BaseModel):
     answer: str
     sources: list[str]
+    excerpts: list[dict] = []
     latency_ms: int
 
 
@@ -54,7 +55,11 @@ class UploadResponse(BaseModel):
 
 @router.post("/ingest", response_model=IngestResponse)
 def ingest_document(req: IngestRequest):
-    return ingest_file(req.file_path)
+    # Only files inside the document folder, otherwise a caller could read any file on this computer
+    path = (DOCS_PATH / req.file_path).resolve()
+    if not path.is_relative_to(DOCS_PATH.resolve()):
+        raise HTTPException(status_code=400, detail="Only files inside the document folder are allowed")
+    return ingest_file(str(path))
 
 
 @router.post("/query", response_model=QueryResponse)
@@ -73,19 +78,21 @@ def health_check():
     return {
         "status": "ok",
         "indexed_docs": registry.count(),
-        "model": os.getenv("OLLAMA_MODEL", "llama3.2:1b"),
+        "model": os.getenv("OLLAMA_MODEL", "qwen2.5:3b"),
     }
 
 
 @router.post("/upload", response_model=UploadResponse)
-async def upload_document(
+def upload_document(
     file: UploadFile = File(...),
     force: bool = Query(False, description="Force re-ingest even if already indexed"),
 ):
-    if not file.filename:
-        raise HTTPException(status_code=400, detail="No filename provided")
+    # Keep only the last part of the name, so "../../x.txt" cannot leave the document folder
+    filename = Path((file.filename or "").replace("\\", "/")).name
+    if not filename or filename.startswith("."):
+        raise HTTPException(status_code=400, detail="No valid filename provided")
 
-    ext = Path(file.filename).suffix.lower()
+    ext = Path(filename).suffix.lower()
     if ext not in {".pdf", ".docx", ".txt", ".csv"}:
         raise HTTPException(
             status_code=400,
@@ -94,18 +101,30 @@ async def upload_document(
 
     DOCS_PATH.mkdir(parents=True, exist_ok=True)
 
-    file_path = DOCS_PATH / file.filename
+    file_path = DOCS_PATH / filename
+    if file_path.exists() and not force:
+        raise HTTPException(status_code=409, detail="A file with this name already exists. Use force=true to replace it.")
 
-    content = await file.read()
-    with open(file_path, "wb") as buffer:
-        buffer.write(content)
+    limit = int(os.getenv("MAX_FILE_SIZE_MB", "50")) * 1024 * 1024
+    content = file.file.read(limit + 1)
+    if len(content) > limit:
+        raise HTTPException(status_code=413, detail="File is too large")
+    file_path.write_bytes(content)
 
-    result = ingest_file(str(file_path), force=force)
+    try:
+        result = ingest_file(str(file_path), force=force)
+    except ConnectionError:
+        file_path.unlink(missing_ok=True)
+        raise
+    except Exception as exc:
+        # Damaged PDFs and wrongly named files end up here
+        file_path.unlink(missing_ok=True)
+        raise HTTPException(status_code=422, detail="The file could not be read. Is it damaged?") from exc
 
     if result["status"] == "skipped":
         return {
             "status": "skipped",
-            "filename": file.filename,
+            "filename": filename,
             "chunks_created": 0,
             "message": "File already indexed. Use force=true to re-ingest.",
         }
@@ -117,14 +136,14 @@ async def upload_document(
     if result["status"] == "ok":
         return {
             "status": "success",
-            "filename": file.filename,
+            "filename": filename,
             "chunks_created": result["chunks_created"],
             "message": f"Successfully ingested {result['chunks_created']} chunks",
         }
 
     return {
         "status": result["status"],
-        "filename": file.filename,
+        "filename": filename,
         "chunks_created": result["chunks_created"],
         "message": None,
     }

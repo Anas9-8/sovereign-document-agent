@@ -73,6 +73,8 @@ def ingest_file(file_path, force=False):
     start = time.time()
     text = load_document(file_path)
     chunks = chunk_text(text)
+    if not chunks:
+        return {"doc_name": path.name, "chunks_created": 0, "status": "invalid: no text found, maybe a scan"}
     _store_chunks(chunks, path.name)
     registry.add_entry(path.name, len(chunks))
     elapsed = int((time.time() - start) * 1000)

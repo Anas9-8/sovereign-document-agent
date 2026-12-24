@@ -8,12 +8,13 @@ logger = get_logger(__name__)
 
 def get_relevant_chunks(question, top_k=None):
     if top_k is None:
-        top_k = int(os.getenv("TOP_K_RESULTS", "5"))
+        top_k = int(os.getenv("TOP_K_RESULTS", "3"))
 
     vs = get_vectorstore()
     results = vs.similarity_search_with_relevance_scores(question, k=top_k)
 
-    logger.info("Retrieved %d chunks for query: '%s...'", len(results), question[:50])
+    # The question itself is not logged, it may contain personal data
+    logger.info("Retrieved %d chunks", len(results))
 
     chunks = [
         {

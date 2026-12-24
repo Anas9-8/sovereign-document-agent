@@ -5,10 +5,9 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from api.routes import router
 
@@ -19,9 +18,9 @@ static_dir = Path(__file__).parent.parent / "static"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    port = os.getenv("API_PORT", "8000")
-    url = f"http://127.0.0.1:{port}"
-    threading.Timer(1.5, lambda: webbrowser.open(url)).start()
+    if os.getenv("OPEN_BROWSER") == "yes":
+        url = f"http://127.0.0.1:{os.getenv('API_PORT', '8000')}"
+        threading.Timer(1.5, lambda: webbrowser.open(url)).start()
     yield
 
 
@@ -31,12 +30,13 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+@app.exception_handler(ConnectionError)
+async def ollama_offline(request: Request, exc: ConnectionError):
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Ollama is not reachable. Start it with: ollama serve"},
+    )
+
 
 app.include_router(router)
 

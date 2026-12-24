@@ -18,7 +18,8 @@ def get_vectorstore():
         with _vectorstore_lock:
             if _vectorstore_instance is None:
                 embeddings = OllamaEmbeddings(
-                    model=os.getenv("OLLAMA_MODEL", "llama3.2:1b"),
+                    # A model made for comparing sentences, also in German. The chat model is bad at this.
+                    model=os.getenv("OLLAMA_EMBED_MODEL", "paraphrase-multilingual"),
                     base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
                 )
                 _vectorstore_instance = Chroma(
