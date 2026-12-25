@@ -16,7 +16,7 @@ test:            ## needs no Ollama
 	$(PY) -m pytest -q
 	$(PY) -m ruff check src api scripts tests
 
-evaluate:        ## asks 14 questions, takes several minutes without a graphics card
+evaluate:        ## asks 20 questions, takes several minutes without a graphics card
 	$(PY) -m scripts.evaluate answers.json
 
 .PHONY: run setup test evaluate

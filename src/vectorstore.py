@@ -13,6 +13,7 @@ _vectorstore_lock = threading.Lock()
 
 
 def get_vectorstore():
+    """The database of all passages. It is opened once and shared by all requests."""
     global _vectorstore_instance
     if _vectorstore_instance is None:
         with _vectorstore_lock:
@@ -29,20 +30,3 @@ def get_vectorstore():
                 )
                 logger.info("Initialized ChromaDB vectorstore")
     return _vectorstore_instance
-
-
-def persist_vectorstore():
-    if _vectorstore_instance is not None:
-        with _vectorstore_lock:
-            if hasattr(_vectorstore_instance, "persist"):
-                _vectorstore_instance.persist()
-            logger.info("Persisted ChromaDB to disk")
-
-
-def clear_vectorstore():
-    global _vectorstore_instance
-    with _vectorstore_lock:
-        if _vectorstore_instance is not None:
-            _vectorstore_instance.delete_collection()
-            _vectorstore_instance = None
-            logger.info("Cleared ChromaDB collection")

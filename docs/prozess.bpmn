@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="definitions_dokumente" targetNamespace="https://anas9-8.github.io/dokumente">
+<bpmn:collaboration id="collaboration_dokumente"><bpmn:participant id="pool_dokumente" name="Document assistant" processRef="process_dokumente"/></bpmn:collaboration>
+<bpmn:process id="process_dokumente" name="Answers only from valid documents" isExecutable="false">
+<bpmn:laneSet id="lanes_dokumente"><bpmn:lane id="lane_1" name="Staff"><bpmn:flowNodeRef>start</bpmn:flowNodeRef><bpmn:flowNodeRef>lesen</bpmn:flowNodeRef><bpmn:flowNodeRef>ende</bpmn:flowNodeRef></bpmn:lane><bpmn:lane id="lane_2" name="Agent, own computer"><bpmn:flowNodeRef>suche</bpmn:flowNodeRef><bpmn:flowNodeRef>gefunden</bpmn:flowNodeRef><bpmn:flowNodeRef>nichts</bpmn:flowNodeRef><bpmn:flowNodeRef>antwort</bpmn:flowNodeRef><bpmn:flowNodeRef>pruefen</bpmn:flowNodeRef><bpmn:flowNodeRef>j1</bpmn:flowNodeRef></bpmn:lane><bpmn:lane id="lane_3" name="Document care"><bpmn:flowNodeRef>neu</bpmn:flowNodeRef><bpmn:flowNodeRef>einlesen</bpmn:flowNodeRef><bpmn:flowNodeRef>sperren</bpmn:flowNodeRef><bpmn:flowNodeRef>gilt</bpmn:flowNodeRef></bpmn:lane></bpmn:laneSet>
+<bpmn:startEvent id="start" name="Ask a question"><bpmn:outgoing>flow_1</bpmn:outgoing></bpmn:startEvent>
+<bpmn:serviceTask id="suche" name="Search valid passages&#10;(retriever.py)"><bpmn:incoming>flow_1</bpmn:incoming><bpmn:outgoing>flow_2</bpmn:outgoing><bpmn:property id="link_speicher_1_place" name="__targetRef_placeholder"/><bpmn:dataInputAssociation id="link_speicher_1"><bpmn:sourceRef>speicher</bpmn:sourceRef><bpmn:targetRef>link_speicher_1_place</bpmn:targetRef></bpmn:dataInputAssociation></bpmn:serviceTask>
+<bpmn:dataStoreReference id="speicher" name="Passages&#10;ChromaDB"/>
+<bpmn:exclusiveGateway id="gefunden" name="Anything found?"><bpmn:incoming>flow_2</bpmn:incoming><bpmn:outgoing>flow_3</bpmn:outgoing><bpmn:outgoing>flow_4</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:sendTask id="nichts" name="Say: “Not in there”"><bpmn:incoming>flow_4</bpmn:incoming><bpmn:outgoing>flow_7</bpmn:outgoing></bpmn:sendTask>
+<bpmn:serviceTask id="antwort" name="Write the answer&#10;(Ollama, offline)"><bpmn:incoming>flow_3</bpmn:incoming><bpmn:outgoing>flow_5</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:businessRuleTask id="pruefen" name="Check numbers, source&#10;(checker.py)"><bpmn:incoming>flow_5</bpmn:incoming><bpmn:outgoing>flow_6</bpmn:outgoing></bpmn:businessRuleTask>
+<bpmn:exclusiveGateway id="j1"><bpmn:incoming>flow_6</bpmn:incoming><bpmn:incoming>flow_7</bpmn:incoming><bpmn:outgoing>flow_8</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:userTask id="lesen" name="Read answer and source"><bpmn:incoming>flow_8</bpmn:incoming><bpmn:outgoing>flow_9</bpmn:outgoing></bpmn:userTask>
+<bpmn:endEvent id="ende" name="Work correctly"><bpmn:incoming>flow_9</bpmn:incoming></bpmn:endEvent>
+<bpmn:startEvent id="neu" name="New version"><bpmn:outgoing>flow_10</bpmn:outgoing><bpmn:messageEventDefinition id="neu_message"/></bpmn:startEvent>
+<bpmn:scriptTask id="einlesen" name="Read the PDF&#10;(ingestor.py)"><bpmn:incoming>flow_10</bpmn:incoming><bpmn:outgoing>flow_11</bpmn:outgoing><bpmn:dataOutputAssociation id="link_speicher_2"><bpmn:targetRef>speicher</bpmn:targetRef></bpmn:dataOutputAssociation></bpmn:scriptTask>
+<bpmn:businessRuleTask id="sperren" name="Block old version&#10;(registry.py)"><bpmn:incoming>flow_11</bpmn:incoming><bpmn:outgoing>flow_12</bpmn:outgoing></bpmn:businessRuleTask>
+<bpmn:endEvent id="gilt" name="Only the new one counts"><bpmn:incoming>flow_12</bpmn:incoming></bpmn:endEvent>
+<bpmn:sequenceFlow id="flow_1" sourceRef="start" targetRef="suche"/>
+<bpmn:sequenceFlow id="flow_2" sourceRef="suche" targetRef="gefunden"/>
+<bpmn:sequenceFlow id="flow_3" name="yes" sourceRef="gefunden" targetRef="antwort"/>
+<bpmn:sequenceFlow id="flow_4" name="no" sourceRef="gefunden" targetRef="nichts"/>
+<bpmn:sequenceFlow id="flow_5" sourceRef="antwort" targetRef="pruefen"/>
+<bpmn:sequenceFlow id="flow_6" sourceRef="pruefen" targetRef="j1"/>
+<bpmn:sequenceFlow id="flow_7" sourceRef="nichts" targetRef="j1"/>
+<bpmn:sequenceFlow id="flow_8" sourceRef="j1" targetRef="lesen"/>
+<bpmn:sequenceFlow id="flow_9" sourceRef="lesen" targetRef="ende"/>
+<bpmn:sequenceFlow id="flow_10" sourceRef="neu" targetRef="einlesen"/>
+<bpmn:sequenceFlow id="flow_11" sourceRef="einlesen" targetRef="sperren"/>
+<bpmn:sequenceFlow id="flow_12" sourceRef="sperren" targetRef="gilt"/>
+</bpmn:process>
+<bpmndi:BPMNDiagram id="diagram_dokumente"><bpmndi:BPMNPlane id="plane_dokumente" bpmnElement="collaboration_dokumente">
+<bpmndi:BPMNShape id="pool_dokumente_di" bpmnElement="pool_dokumente" isHorizontal="true"><dc:Bounds x="4" y="48" width="1309" height="572"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="lane_1_di" bpmnElement="lane_1" isHorizontal="true"><dc:Bounds x="34" y="48" width="1279" height="146"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="lane_2_di" bpmnElement="lane_2" isHorizontal="true"><dc:Bounds x="34" y="194" width="1279" height="270"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="lane_3_di" bpmnElement="lane_3" isHorizontal="true"><dc:Bounds x="34" y="464" width="1279" height="156"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="305" y="101" width="40" height="40"/><bpmndi:BPMNLabel><dc:Bounds x="263" y="145" width="124" height="30"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="suche_di" bpmnElement="suche"><dc:Bounds x="249" y="225" width="152" height="96"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="speicher_di" bpmnElement="speicher"><dc:Bounds x="304" y="377" width="42" height="52"/><bpmndi:BPMNLabel><dc:Bounds x="263" y="433" width="124" height="30"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="gefunden_di" bpmnElement="gefunden" isMarkerVisible="true"><dc:Bounds x="482" y="244" width="58" height="58"/><bpmndi:BPMNLabel><dc:Bounds x="449" y="210" width="124" height="30"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="nichts_di" bpmnElement="nichts"><dc:Bounds x="621" y="355" width="152" height="96"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="antwort_di" bpmnElement="antwort"><dc:Bounds x="621" y="225" width="152" height="96"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="pruefen_di" bpmnElement="pruefen"><dc:Bounds x="816" y="225" width="152" height="96"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="j1_di" bpmnElement="j1" isMarkerVisible="true"><dc:Bounds x="1031" y="254" width="38" height="38"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="lesen_di" bpmnElement="lesen"><dc:Bounds x="974" y="73" width="152" height="96"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="ende_di" bpmnElement="ende"><dc:Bounds x="1198" y="101" width="40" height="40"/><bpmndi:BPMNLabel><dc:Bounds x="1156" y="145" width="124" height="30"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="neu_di" bpmnElement="neu"><dc:Bounds x="145" y="522" width="40" height="40"/><bpmndi:BPMNLabel><dc:Bounds x="103" y="566" width="124" height="30"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="einlesen_di" bpmnElement="einlesen"><dc:Bounds x="249" y="494" width="152" height="96"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sperren_di" bpmnElement="sperren"><dc:Bounds x="444" y="494" width="152" height="96"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="gilt_di" bpmnElement="gilt"><dc:Bounds x="677" y="522" width="40" height="40"/><bpmndi:BPMNLabel><dc:Bounds x="635" y="566" width="124" height="30"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNEdge id="flow_1_di" bpmnElement="flow_1"><di:waypoint x="325" y="141"/><di:waypoint x="325" y="225"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow_2_di" bpmnElement="flow_2"><di:waypoint x="401" y="273"/><di:waypoint x="482" y="273"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow_3_di" bpmnElement="flow_3"><di:waypoint x="540" y="273"/><di:waypoint x="621" y="273"/><bpmndi:BPMNLabel><dc:Bounds x="545" y="251" width="32" height="18"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow_4_di" bpmnElement="flow_4"><di:waypoint x="511" y="302"/><di:waypoint x="511" y="403"/><di:waypoint x="621" y="403"/><bpmndi:BPMNLabel><dc:Bounds x="517" y="308" width="24" height="18"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow_5_di" bpmnElement="flow_5"><di:waypoint x="773" y="273"/><di:waypoint x="816" y="273"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow_6_di" bpmnElement="flow_6"><di:waypoint x="968" y="273"/><di:waypoint x="1031" y="273"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow_7_di" bpmnElement="flow_7"><di:waypoint x="773" y="403"/><di:waypoint x="1050" y="403"/><di:waypoint x="1050" y="292"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow_8_di" bpmnElement="flow_8"><di:waypoint x="1050" y="254"/><di:waypoint x="1050" y="169"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow_9_di" bpmnElement="flow_9"><di:waypoint x="1126" y="121"/><di:waypoint x="1198" y="121"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow_10_di" bpmnElement="flow_10"><di:waypoint x="185" y="542"/><di:waypoint x="249" y="542"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow_11_di" bpmnElement="flow_11"><di:waypoint x="401" y="542"/><di:waypoint x="444" y="542"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow_12_di" bpmnElement="flow_12"><di:waypoint x="596" y="542"/><di:waypoint x="677" y="542"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="link_speicher_1_di" bpmnElement="link_speicher_1"><di:waypoint x="325" y="377"/><di:waypoint x="325" y="321"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="link_speicher_2_di" bpmnElement="link_speicher_2"><di:waypoint x="325" y="494"/><di:waypoint x="325" y="429"/></bpmndi:BPMNEdge>
+</bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -1,156 +1,89 @@
+"""Writes the sample documents: five invented working instructions (SOP) of an invented laboratory.
+
+SOP-012 exists in two versions on purpose. They differ in one number that matters for safety,
+so the project can show what happens when somebody still has the old file.
+"""
+from pathlib import Path
+
 from fpdf import FPDF
 
+LAB = "Musterlabor (erfunden)"
+# document, version, valid from, title, pages: [[(section, [lines])]]
+SOPS = [
+    ("SOP-012", 1, "01.02.2024", "Arbeiten mit der Zentrifuge", [
+        [("1 Zweck", ["Diese Anweisung beschreibt, wie die Tischzentrifuge sicher benutzt wird."]),
+         ("2 Beladen", ["Röhrchen immer paarweise und gleich schwer gegenüber einsetzen.",
+                        "Der Gewichtsunterschied darf höchstens 0,5 g betragen."]),
+         ("3 Start", ["Deckel schließen, Drehzahl und Zeit einstellen, bis zur Enddrehzahl daneben bleiben."])],
+        [("4 Röhrchen gebrochen", ["Gerät ausschalten und den Deckel geschlossen lassen.",
+                                   "10 Minuten warten, erst dann öffnen. Handschuhe und Schutzbrille tragen."]),
+         ("5 Reinigung", ["Rotor einmal pro Monat ausbauen und reinigen."])],
+    ]),
+    ("SOP-012", 2, "01.10.2026", "Arbeiten mit der Zentrifuge", [
+        [("1 Zweck", ["Diese Anweisung beschreibt, wie die Tischzentrifuge sicher benutzt wird.",
+                      "Sie ersetzt Version 1."]),
+         ("2 Beladen", ["Röhrchen immer paarweise und gleich schwer gegenüber einsetzen.",
+                        "Der Gewichtsunterschied darf höchstens 0,1 g betragen."]),
+         ("3 Start", ["Deckel schließen, Drehzahl und Zeit einstellen, bis zur Enddrehzahl daneben bleiben."])],
+        [("4 Röhrchen gebrochen", ["Gerät ausschalten und den Deckel geschlossen lassen.",
+                                   "30 Minuten warten, erst dann öffnen. Handschuhe und Schutzbrille tragen.",
+                                   "Den Vorfall noch am selben Tag der Laborleitung melden."]),
+         ("5 Reinigung", ["Rotor einmal pro Woche ausbauen und reinigen."])],
+    ]),
+    ("SOP-021", 3, "15.01.2026", "Pipetten prüfen und kalibrieren", [
+        [("1 Zweck", ["Diese Anweisung gilt für alle Kolbenhubpipetten im Labor."]),
+         ("2 Tägliche Kontrolle", ["Vor der ersten Benutzung auf Risse, Schmutz und festen Sitz der Spitze prüfen."]),
+         ("3 Dichtheit", ["Größtes Volumen aufnehmen und 20 Sekunden senkrecht halten. Es darf kein Tropfen fallen."])],
+        [("4 Kalibrierung", ["Jede Pipette wird alle 12 Monate kalibriert.",
+                             "Das Datum der nächsten Kalibrierung steht auf dem Aufkleber am Griff."]),
+         ("5 Defekte Pipetten", ["Mit rotem Aufkleber sperren und in die Kiste für Reparaturen legen."])],
+    ]),
+    ("SOP-007", 2, "01.03.2026", "Kühlschränke überwachen", [
+        [("1 Zweck", ["Diese Anweisung gilt für Kühlschränke, in denen Reagenzien und Proben lagern."]),
+         ("2 Temperatur", ["Die Temperatur muss zwischen 2 und 8 °C liegen.",
+                           "Sie wird jeden Arbeitstag um 8 Uhr abgelesen und eingetragen."])],
+        [("3 Abweichung", ["Liegt der Wert außerhalb, nach 30 Minuten noch einmal messen.",
+                           "Ist er weiter falsch, den Inhalt in Kühlschrank B umlagern und die Laborleitung anrufen."]),
+         ("4 Aufbewahrung der Listen", ["Die Temperaturlisten werden 5 Jahre aufbewahrt."])],
+    ]),
+    ("SOP-015", 1, "01.06.2025", "Verschüttete Blutproben", [
+        [("1 Zweck", ["Diese Anweisung beschreibt, was nach dem Verschütten von Blut zu tun ist."]),
+         ("2 Sofort", ["Andere warnen, Handschuhe, Kittel und Schutzbrille tragen.",
+                       "Flüssigkeit mit Papiertüchern abdecken."])],
+        [("3 Desinfektion", ["Desinfektionsmittel auf die Tücher geben.",
+                             "Die Einwirkzeit steht auf der Flasche und muss eingehalten werden."]),
+         ("4 Entsorgung", ["Tücher und Scherben kommen in den gelben Behälter für infektiösen Abfall."])],
+    ]),
+]
 
-def _pdf():
+
+def write(doc_id, version, valid_from, title, pages, folder):
     pdf = FPDF()
-    pdf.add_page()
-    pdf.set_font("Helvetica", size=10)
-    return pdf
+    for number, sections in enumerate(pages, 1):
+        pdf.add_page()
+        pdf.set_font("Helvetica", size=9)
+        pdf.cell(0, 6, f"Dokument: {doc_id}   Version: {version}   Gültig ab: {valid_from}   Seite {number} von {len(pages)}",
+                 new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(0, 6, LAB, new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", "B", 16)
+        pdf.cell(0, 14, title, new_x="LMARGIN", new_y="NEXT")
+        for heading, lines in sections:
+            pdf.set_font("Helvetica", "B", 12)
+            pdf.cell(0, 9, heading, new_x="LMARGIN", new_y="NEXT")
+            pdf.set_font("Helvetica", size=11)
+            for line in lines:
+                pdf.multi_cell(0, 6, line, new_x="LMARGIN", new_y="NEXT")
+            pdf.ln(3)
+    path = Path(folder) / f"{doc_id}_v{version}.pdf"
+    pdf.output(str(path))
+    return path
 
 
-def _write_lines(pdf, lines):
-    for line in lines:
-        pdf.cell(0, 5, line, new_x="LMARGIN", new_y="NEXT")
-
-
-def create_rechnung():
-    pdf = _pdf()
-    pdf.set_font("Helvetica", "B", 16)
-    pdf.cell(0, 10, "Rechnung", new_x="LMARGIN", new_y="NEXT", align="C")
-    pdf.ln(5)
-    pdf.set_font("Helvetica", size=10)
-    _write_lines(pdf, [
-        "Rechnungsnummer: RE-2024-001",
-        "Rechnungsdatum: 15.03.2024",
-        "",
-        "Absender:",
-        "TechSolutions GmbH",
-        "Musterstrasse 42, 80331 Muenchen",
-        "USt-IdNr.: DE123456789",
-        "",
-        "Empfaenger:",
-        "Max Mustermann",
-        "Beispielweg 7, 10115 Berlin",
-        "",
-        "-" * 60,
-        "Pos.  Beschreibung                        Menge   Einzelpreis   Gesamt",
-        "-" * 60,
-        "1     IT-Beratung (Stunden)                 10    120,00 EUR   1.200,00 EUR",
-        "2     Softwarelizenz Enterprise               1    850,00 EUR     850,00 EUR",
-        "3     Cloud-Hosting (Monat)                   3    149,00 EUR     447,00 EUR",
-        "-" * 60,
-        "",
-        "Zwischensumme (netto):                              2.497,00 EUR",
-        "Umsatzsteuer (19%):                                   474,43 EUR",
-        "Gesamtbetrag (brutto):                              2.971,43 EUR",
-        "",
-        "Zahlungsbedingungen: Zahlbar innerhalb von 14 Tagen ohne Abzug.",
-        "",
-        "Bankverbindung:",
-        "TechSolutions GmbH",
-        "IBAN: DE89 3704 0044 0532 0130 00",
-        "BIC: COBADEFFXXX",
-        "Commerzbank Muenchen",
-        "",
-        "Vielen Dank fuer Ihren Auftrag!",
-    ])
-    pdf.output("data/docs/rechnung_2024_001.pdf")
-    print("Created: rechnung_2024_001.pdf")
-
-
-def create_datenblatt():
-    pdf = _pdf()
-    pdf.set_font("Helvetica", "B", 16)
-    pdf.cell(0, 10, "Technisches Datenblatt", new_x="LMARGIN", new_y="NEXT", align="C")
-    pdf.ln(5)
-    pdf.set_font("Helvetica", size=10)
-    _write_lines(pdf, [
-        "Produktname: IndustrieController X200",
-        "Modellnummer: IC-X200-PRO",
-        "Hersteller: AutomaTech AG, Stuttgart",
-        "",
-        "Technische Spezifikationen:",
-        "-" * 60,
-        "Parameter                     Wert",
-        "-" * 60,
-        "Abmessungen (BxHxT)          220 x 150 x 45 mm",
-        "Gewicht                       1,2 kg",
-        "Leistungsaufnahme            24 W (max. 36 W)",
-        "Versorgungsspannung          24 V DC (+/- 10%)",
-        "Betriebstemperatur           -20 bis +60 Grad Celsius",
-        "Lagertemperatur              -40 bis +85 Grad Celsius",
-        "Schutzart                     IP65",
-        "Schnittstellen                2x Ethernet, 1x RS-485, 1x USB-C",
-        "Speicher                      4 GB RAM, 32 GB eMMC",
-        "Prozessor                     ARM Cortex-A72, 1,5 GHz Quad-Core",
-        "-" * 60,
-        "",
-        "Zertifizierungen:",
-        "- CE-Konformitaet gemaess EU-Richtlinie 2014/30/EU",
-        "- ISO 9001:2015 (Qualitaetsmanagement)",
-        "- ISO 14001:2015 (Umweltmanagement)",
-        "- UL 61010-1 (Sicherheit)",
-        "",
-        "Hersteller:",
-        "AutomaTech AG",
-        "Industriestrasse 15, 70565 Stuttgart",
-        "Tel.: +49 711 123456-0",
-        "E-Mail: info@automatech-ag.example.de",
-        "",
-        "Stand: Maerz 2024 | Technische Aenderungen vorbehalten.",
-    ])
-    pdf.output("data/docs/datenblatt_produkt_x200.pdf")
-    print("Created: datenblatt_produkt_x200.pdf")
-
-
-def create_vertrag():
-    pdf = _pdf()
-    pdf.set_font("Helvetica", "B", 16)
-    pdf.cell(0, 10, "Dienstleistungsvertrag", new_x="LMARGIN", new_y="NEXT", align="C")
-    pdf.ln(5)
-    pdf.set_font("Helvetica", size=10)
-    _write_lines(pdf, [
-        "Vertragsnummer: DV-2024-0042",
-        "",
-        "Vertragsparteien:",
-        "Auftraggeber: Mustermann Logistik GmbH, Hamburg",
-        "Auftragnehmer: TechSolutions GmbH, Muenchen",
-        "",
-        "Leistungsbeschreibung:",
-        "Der Auftragnehmer erbringt IT-Dienstleistungen im Bereich",
-        "Systemadministration und Netzwerkueberwachung fuer die",
-        "Infrastruktur des Auftraggebers. Dies umfasst:",
-        "- Monitoring aller Server und Netzwerkkomponenten (24/7)",
-        "- Monatliche Sicherheitsupdates und Patch-Management",
-        "- Incident Response mit garantierter Reaktionszeit von 4 Stunden",
-        "- Quartalsweise Sicherheitsaudits und Berichte",
-        "",
-        "Vertragslaufzeit:",
-        "Beginn: 01.04.2024",
-        "Ende: 31.03.2025",
-        "",
-        "Verguetung:",
-        "Monatliche Pauschale: 4.500,00 EUR (netto)",
-        "Zahlbar jeweils zum 1. des Monats.",
-        "",
-        "Kuendigungsfrist: 3 Monate zum Quartalsende.",
-        "",
-        "Anwendbares Recht:",
-        "Dieser Vertrag unterliegt dem Recht der Bundesrepublik Deutschland.",
-        "Gerichtsstand ist Muenchen.",
-        "",
-        "Unterschriften:",
-        "",
-        "____________________________    ____________________________",
-        "Mustermann Logistik GmbH        TechSolutions GmbH",
-        "Hamburg, 15.03.2024              Muenchen, 15.03.2024",
-    ])
-    pdf.output("data/docs/vertrag_dienstleistung_2024.pdf")
-    print("Created: vertrag_dienstleistung_2024.pdf")
+def main(folder="data/docs"):
+    Path(folder).mkdir(parents=True, exist_ok=True)
+    for sop in SOPS:
+        print("Created:", write(*sop, folder).name)
 
 
 if __name__ == "__main__":
-    create_rechnung()
-    create_datenblatt()
-    create_vertrag()
-    print("\nAll 3 documents created in data/docs/")
+    main()

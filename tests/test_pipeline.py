@@ -1,6 +1,7 @@
+from types import SimpleNamespace
 from unittest.mock import patch
 
-from src.ingestor import chunk_text
+from src.ingestor import chunk_text, ingest_file
 
 
 def test_chunk_text_returns_list():
@@ -21,25 +22,28 @@ def test_chunk_text_respects_size():
 @patch("src.ingestor.registry")
 def test_ingest_file_skips_if_already_indexed(mock_registry):
     mock_registry.is_indexed.return_value = True
-    from src.ingestor import ingest_file
     result = ingest_file("some_file.pdf")
     assert result["status"] == "skipped"
     assert result["chunks_created"] == 0
 
 
-@patch("src.pipeline.get_relevant_chunks")
-def test_nothing_found_never_asks_the_model(mock_chunks):
-    mock_chunks.return_value = []
+def test_nothing_of_a_replaced_file_stays(tmp_path, monkeypatch):
+    stored = {"a.txt_0": "old", "a.txt_1": "old", "a.txt_2": "old"}
+    database = SimpleNamespace(
+        get=lambda where: {"ids": list(stored)},
+        add_texts=lambda texts, metadatas, ids: stored.update(zip(ids, texts)),
+        delete=lambda ids: [stored.pop(i) for i in ids],
+    )
+    monkeypatch.setattr("src.ingestor.get_vectorstore", lambda: database)
+    monkeypatch.setenv("REGISTRY_PATH", str(tmp_path / "registry.json"))
+    (tmp_path / "a.txt").write_text("Only one short passage is left.", encoding="utf-8")
+    assert ingest_file(str(tmp_path / "a.txt"), force=True)["chunks_created"] == 1
+    assert stored == {"a.txt_0": "Only one short passage is left."}
+
+
+@patch("src.pipeline.search", return_value=([], []))
+def test_nothing_found_never_asks_the_model(mock_search):
     from src.generator import NOT_FOUND
     from src.pipeline import run_query
     result = run_query("Anything?")
-    assert result["answer"] == NOT_FOUND
-    assert result["sources"] == []
-
-
-@patch("src.pipeline.generate_answer", return_value={"answer": "ok", "latency_ms": 1})
-@patch("src.pipeline.get_relevant_chunks")
-def test_every_source_is_named_once(mock_chunks, mock_answer):
-    mock_chunks.return_value = [{"source": n, "text": "x"} for n in ("b.pdf", "a.pdf", "b.pdf")]
-    from src.pipeline import run_query
-    assert run_query("Anything?")["sources"] == ["b.pdf", "a.pdf"]
+    assert (result["answer"], result["status"], result["evidence"]) == (NOT_FOUND, "not_found", None)

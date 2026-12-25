@@ -31,12 +31,12 @@ def test_bad_questions_are_refused(body):
 @patch("api.routes.run_query")
 def test_answer_comes_with_its_passages(mock_query):
     mock_query.return_value = {
-        "answer": "14 days", "sources": ["a.pdf"], "latency_ms": 10, "chunks_used": 1,
-        "excerpts": [{"source": "a.pdf", "text": "Payable within 14 days"}],
+        "answer": "30 minutes", "status": "found", "evidence": 0, "latency_ms": 10,
+        "excerpts": [{"doc_id": "SOP-012", "version": 2, "page": 2, "text": "Wait 30 minutes"}],
     }
     body = client.post("/query", json={"question": "When?"}).json()
-    assert body["answer"] == "14 days"
-    assert body["excerpts"][0]["text"] == "Payable within 14 days"
+    assert body["answer"] == "30 minutes"
+    assert body["excerpts"][body["evidence"]]["page"] == 2
 
 
 @patch("api.routes.run_query", side_effect=ConnectionError)
@@ -67,11 +67,6 @@ def folder(tmp_path, monkeypatch):
     return docs
 
 
-@pytest.mark.parametrize("path", ["../secret.txt", "/etc/passwd", "a/../../secret.txt"])
-def test_only_files_in_the_document_folder(folder, path):
-    assert client.post("/ingest", json={"file_path": path}).status_code == 400
-
-
 @patch("api.routes.ingest_file", return_value={"status": "ok", "doc_name": "x.txt", "chunks_created": 1})
 def test_upload_cannot_leave_the_folder(mock_ingest, folder):
     response = client.post("/upload", files={"file": ("../../x.txt", b"hello")})
@@ -84,6 +79,19 @@ def test_upload_does_not_overwrite(folder):
     (folder / "x.txt").write_text("first")
     assert client.post("/upload", files={"file": ("x.txt", b"second")}).status_code == 409
     assert (folder / "x.txt").read_text() == "first"
+
+
+@patch("api.routes.ingest_file", side_effect=ValueError)
+def test_a_failed_replacement_keeps_the_old_file(mock_ingest, folder):
+    (folder / "x.txt").write_text("first")
+    assert client.post("/upload?force=true", files={"file": ("x.txt", b"second")}).status_code == 422
+    assert (folder / "x.txt").read_text() == "first"
+
+
+def test_foreign_pages_cannot_add_files(folder):
+    answer = client.post("/upload", files={"file": ("x.txt", b"hello")}, headers={"Sec-Fetch-Site": "cross-site"})
+    assert answer.status_code == 403
+    assert list(folder.iterdir()) == []
 
 
 def test_upload_limits_type_and_size(folder, monkeypatch):
