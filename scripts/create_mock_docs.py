@@ -1,4 +1,4 @@
-"""Writes the sample documents: five invented working instructions (SOP) of an invented laboratory.
+"""Writes the sample documents: four invented working instructions (SOP) of an invented laboratory, one of them in two versions.
 
 SOP-012 exists in two versions on purpose. They differ in one number that matters for safety,
 so the project can show what happens when somebody still has the old file.

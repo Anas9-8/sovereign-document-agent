@@ -41,7 +41,7 @@ Ja. Darum prüft das Programm jede Zahl und zeigt immer die Stelle. Ganz sicher 
 
 **5. Wie oft stimmt die Antwort?**
 
-In der Messung waren 18 von 20 Antworten richtig. Das waren nur fünf kurze, erfundene Anweisungen. Sechs Fragen hat das Programm vorher nie gesehen, davon waren 6 richtig.
+In der Messung waren 18 von 20 Antworten richtig. Das waren nur fünf kurze, erfundene Dokumente. Sechs Fragen hat das Programm vorher nie gesehen, davon waren 6 richtig.
 
 **6. Warum lokal und nicht in der Cloud?**
 

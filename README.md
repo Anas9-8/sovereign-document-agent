@@ -33,7 +33,7 @@ The problem is real: an assistant with access to a file server finds three versi
 
 ## How good are the answers?
 
-20 questions about five short instructions, three of them without an answer in the documents. Recorded on 2026-12-25 with `qwen2.5:3b`: **18 of 20 answers right, 18 with the right place.** A small test with invented texts, not a general value.
+20 questions about five short documents (four instructions, one of them in two versions), three of them without an answer in the documents. Recorded on 2026-12-25 with `qwen2.5:3b`: **18 of 20 answers right, 18 with the right place.** A small test with invented texts, not a general value.
 
 The first version got 11 of 14 right. One mistake came from the search and two from the language model, so the search was improved and several prompts were compared on these 14 questions. To see whether that is a real gain, six more questions were written before their first run, and nothing was changed afterwards: 6 of these 6 were right.
 
@@ -74,7 +74,7 @@ src/retriever.py      finds the passages, holds back old versions (ChromaDB)
 src/generator.py      asks the language model (Ollama)
 src/checker.py        compares the numbers, finds the passage behind the answer
 api/, static/         web service and page
-data/docs/            five invented instructions as PDF
+data/docs/            four invented instructions as PDF, one of them in two versions
 scripts/evaluate.py   the measurement above
 tests/                need no language model
 ```
@@ -122,7 +122,7 @@ make evaluate   # asks the 20 questions again
 
 ## Limits
 
-- Measured on five short, invented instructions only. Real files can give worse results.
+- Measured on five short, invented documents only. Real files can give worse results.
 - The version is read from a line such as "Dokument: SOP-012 Version: 2 Gültig ab: 01.10.2026". Files without it are always used.
 - The small model sometimes says that nothing is written about a question although the search had found the passage. That is why the page then shows the most similar passages. It also sometimes answers an English question in German.
 - The check finds invented numbers, not every wrong sentence. People still have to read the passage.
