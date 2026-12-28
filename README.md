@@ -4,7 +4,12 @@
 
 <p align="center">Ask your working instructions a question. A small language model <b>on your own computer</b> answers, shows the exact place and never uses an instruction that is no longer valid.</p>
 
-<p align="center"><a href="https://anas9-8.github.io/dokumente/"><img src="docs/demo.svg" height="48" alt="Open the 3D demo"></a></p>
+<p align="center"><a href="https://anas9-8.github.io/dokumente/"><img src="docs/demo.svg" height="48" alt="Try it live in the browser"></a></p>
+
+> [!IMPORTANT]
+> **You can try parts of it in the browser, not only watch the 3D.**
+> **[▶ Try it yourself](https://anas9-8.github.io/dokumente/#pruefen)** – change a number in an answer and the check notices it, or ask a question with a date. No sign-up.
+> The web page uses recorded model answers and a simple keyword search. The local language model runs with the code here.
 
 <p align="center"><code>Python</code> <code>Ollama</code> <code>ChromaDB</code> <code>FastAPI</code> <code>RAG</code> <code>pytest</code> <code>BPMN 2.0</code></p>
 
